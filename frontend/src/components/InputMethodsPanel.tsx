@@ -1,28 +1,30 @@
+import type { SourceType } from "@/lib/safety/types";
+
 type InputMethodsPanelProps = {
-  clinicalNote: string;
+  rawInput: string;
   destinationIntent: string;
-  inputChannel: string;
+  sourceType: SourceType;
   jsonPayload: string;
   messageInput: string;
   isRunning: boolean;
-  onClinicalNoteChange: (value: string) => void;
+  onRawInputChange: (value: string) => void;
   onDestinationIntentChange: (value: string) => void;
-  onInputChannelChange: (value: string) => void;
+  onSourceTypeChange: (value: SourceType) => void;
   onJsonPayloadChange: (value: string) => void;
   onMessageInputChange: (value: string) => void;
   onRun: () => void;
 };
 
 export function InputMethodsPanel({
-  clinicalNote,
+  rawInput,
   destinationIntent,
-  inputChannel,
+  sourceType,
   jsonPayload,
   messageInput,
   isRunning,
-  onClinicalNoteChange,
+  onRawInputChange,
   onDestinationIntentChange,
-  onInputChannelChange,
+  onSourceTypeChange,
   onJsonPayloadChange,
   onMessageInputChange,
   onRun,
@@ -32,16 +34,23 @@ export function InputMethodsPanel({
       <div>
         <p className="eyebrow">Input methods</p>
         <h2 className="mt-2 text-lg font-semibold text-ink">
-          Healthcare source payload
+          Healthcare AI source input
         </h2>
       </div>
 
       <label className="field">
-        <span>Input channel</span>
-        <input
-          value={inputChannel}
-          onChange={(event) => onInputChannelChange(event.target.value)}
-        />
+        <span>Source adapter</span>
+        <select
+          value={sourceType}
+          onChange={(event) => onSourceTypeChange(event.target.value as SourceType)}
+        >
+          <option value="openmrs">OpenMRS-style API input</option>
+          <option value="dhis2">DHIS2-style input</option>
+          <option value="whatsapp">WhatsApp text intake</option>
+          <option value="csv">CSV upload</option>
+          <option value="excel">Excel upload</option>
+          <option value="rest_fhir">Generic REST/FHIR input</option>
+        </select>
       </label>
 
       <label className="field">
@@ -53,11 +62,11 @@ export function InputMethodsPanel({
       </label>
 
       <label className="field">
-        <span>Clinical note text input</span>
+        <span>Raw input</span>
         <textarea
           rows={7}
-          value={clinicalNote}
-          onChange={(event) => onClinicalNoteChange(event.target.value)}
+          value={rawInput}
+          onChange={(event) => onRawInputChange(event.target.value)}
         />
       </label>
 
@@ -82,7 +91,7 @@ export function InputMethodsPanel({
       <div className="rounded border border-dashed border-line bg-white px-4 py-4">
         <p className="text-sm font-medium text-ink">CSV/Excel upload</p>
         <p className="mt-1 text-sm text-muted">
-          Batch intake placeholder for future file-based middleware runs.
+          File intake placeholder for future adapter-backed CSV and Excel normalization.
         </p>
         <button className="mt-4 rounded border border-line px-3 py-2 text-sm text-muted" disabled>
           Upload placeholder
@@ -95,7 +104,7 @@ export function InputMethodsPanel({
         onClick={onRun}
         type="button"
       >
-        {isRunning ? "Running middleware..." : "Run Middleware Demo"}
+        {isRunning ? "Running safety checks..." : "Run Safety Gateway Demo"}
       </button>
     </section>
   );

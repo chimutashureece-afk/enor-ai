@@ -1,10 +1,10 @@
-import type { MiddlewareRunResponse } from "@/lib/middleware/types";
+import type { CanonicalCase, SafetyGatewayRunResponse } from "@/lib/safety/types";
 
 export function ResultsPanel({
   result,
   error,
 }: {
-  result: MiddlewareRunResponse | null;
+  result: SafetyGatewayRunResponse | null;
   error: string | null;
 }) {
   return (
@@ -12,7 +12,7 @@ export function ResultsPanel({
       <div>
         <p className="eyebrow">Results panel</p>
         <h2 className="mt-2 text-lg font-semibold text-ink">
-          Structured middleware output
+          Structured safety output
         </h2>
       </div>
 
@@ -24,29 +24,55 @@ export function ResultsPanel({
 
       {!result ? (
         <div className="rounded border border-line bg-white px-4 py-10 text-center text-sm text-muted">
-          Run the middleware demo to inspect de-identification, policy,
-          routing, guardrails, audit, and trust scoring output.
+          Run the safety gateway demo to inspect normalization, de-identification,
+          grounding, verification, hallucination risk, and final status.
         </div>
       ) : (
         <div className="space-y-4">
-          <ResultBlock title="De-identified payload">
+          <ResultBlock title="Raw input">
+            <pre className="whitespace-pre-wrap text-sm leading-6">
+              {result.raw_input}
+            </pre>
+          </ResultBlock>
+
+          <ResultBlock title="Normalized input">
+            <CanonicalCaseView value={result.normalized_input} />
+          </ResultBlock>
+
+          <ResultBlock title="De-identified input">
             <pre className="whitespace-pre-wrap text-sm leading-6">
               {result.privacy.redacted_payload}
             </pre>
           </ResultBlock>
 
+          <ResultBlock title="Retrieved evidence / grounding basis">
+            <ul className="space-y-3 text-sm text-muted">
+              {result.grounding.grounding_basis.map((evidence) => (
+                <li key={evidence.evidence_id}>
+                  <span className="font-semibold text-ink">{evidence.title}</span>
+                  <br />
+                  {evidence.snippet}
+                </li>
+              ))}
+            </ul>
+          </ResultBlock>
+
+          <ResultBlock title="AI output">
+            <pre className="whitespace-pre-wrap text-sm leading-6">
+              {result.orchestration.draft_output || result.orchestration.reason}
+            </pre>
+          </ResultBlock>
+
           <div className="grid gap-3 sm:grid-cols-2">
-            <Metric label="Policy decision" value={result.policy.status} />
-            <Metric label="AI API" value={result.routing.provider ?? "Blocked"} />
+            <Metric label="Verification result" value={result.verification.passed ? "Passed" : "Blocked"} />
+            <Metric label="AI API" value={result.orchestration.ai_api ?? "Blocked"} />
             <Metric
-              label="Guardrail result"
-              value={result.guardrails.passed ? "Passed" : "Blocked"}
+              label="Hallucination risk"
+              value={result.verification.hallucination_risk}
             />
-            <Metric
-              label="Trust score"
-              value={`${Math.round(result.trust_score.score * 100)} / 100`}
-            />
+            <Metric label="Grounding coverage" value={result.grounding.coverage} />
             <Metric label="Risk level" value={result.privacy.risk_level} />
+            <Metric label="Final status" value={result.verification.final_status} />
             <Metric
               label="Latency"
               value={`${result.total_latency_ms.toFixed(3)} ms`}
@@ -56,15 +82,15 @@ export function ResultsPanel({
           <ResultBlock title="Audit summary">
             <dl className="space-y-2 text-sm">
               <Row label="Event ID" value={result.audit_event.event_id} />
-              <Row label="Status" value={result.audit_event.status} />
+              <Row label="Status" value={result.audit_event.final_status} />
               <Row label="Action" value={result.audit_event.action} />
               <Row label="Intent" value={result.audit_event.destination_intent} />
             </dl>
           </ResultBlock>
 
-          <ResultBlock title="Signals">
+          <ResultBlock title="Verification signals">
             <ul className="space-y-2 text-sm text-muted">
-              {result.trust_score.signals.map((signal) => (
+              {result.verification.signals.map((signal) => (
                 <li key={signal}>{signal}</li>
               ))}
             </ul>
@@ -72,6 +98,19 @@ export function ResultsPanel({
         </div>
       )}
     </section>
+  );
+}
+
+function CanonicalCaseView({ value }: { value: CanonicalCase }) {
+  return (
+    <dl className="space-y-2 text-sm">
+      <Row label="Case ID" value={value.case_id} />
+      <Row label="Source" value={value.source_system} />
+      <Row label="Channel" value={value.input_channel} />
+      <Row label="Encounter" value={value.encounter_type} />
+      <Row label="Facts" value={value.observations.join(" | ")} />
+      <Row label="Missing" value={value.missing_critical_fields.join(" | ") || "None detected"} />
+    </dl>
   );
 }
 

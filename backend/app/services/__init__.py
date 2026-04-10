@@ -1,2 +1,2 @@
-"""Mocked middleware services for EnorAI."""
+"""Mocked safety gateway services for EnorAI."""
 

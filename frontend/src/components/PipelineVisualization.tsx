@@ -1,7 +1,7 @@
 import type {
   PipelineStage,
   PipelineStageStatus,
-} from "@/lib/middleware/pipeline";
+} from "@/lib/safety/pipeline";
 
 const statusLabel: Record<PipelineStageStatus, string> = {
   idle: "Waiting",
@@ -14,7 +14,7 @@ export function PipelineVisualization({ stages }: { stages: PipelineStage[] }) {
   return (
     <section className="space-y-5">
       <div>
-        <p className="eyebrow">Middleware pipeline</p>
+        <p className="eyebrow">Safety gateway pipeline</p>
         <h2 className="mt-2 text-lg font-semibold text-ink">
           Request control path
         </h2>

@@ -1,6 +1,6 @@
 # EnorAI Frontend
 
-Minimal Next.js interface for EnorAI, a privacy-first healthcare AI middleware demo.
+Minimal Next.js interface for EnorAI, a healthcare AI safety and interoperability gateway demo.
 
 ## Development
 

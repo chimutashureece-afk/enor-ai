@@ -2,12 +2,12 @@ from pydantic import BaseModel
 
 from app.models.stage_results import (
     AuditEvent,
-    AuthResult,
-    GuardrailResult,
-    PolicyDecision,
+    AIOrchestrationResult,
+    CanonicalCase,
+    ClinicalGroundingResult,
     PrivacyResult,
-    RoutingDecision,
-    TrustScoreResult,
+    SourceAdapterResult,
+    VerificationResult,
 )
 
 
@@ -16,16 +16,17 @@ class StageLatency(BaseModel):
     milliseconds: float
 
 
-class MiddlewareRunResponse(BaseModel):
+class SafetyGatewayRunResponse(BaseModel):
     request_id: str
     product: str
     tagline: str
-    auth: AuthResult
+    raw_input: str
+    normalized_input: CanonicalCase
+    source_adapter: SourceAdapterResult
     privacy: PrivacyResult
-    policy: PolicyDecision
-    routing: RoutingDecision
-    guardrails: GuardrailResult
-    trust_score: TrustScoreResult
+    grounding: ClinicalGroundingResult
+    orchestration: AIOrchestrationResult
+    verification: VerificationResult
     audit_event: AuditEvent
     stage_latencies: list[StageLatency]
     total_latency_ms: float

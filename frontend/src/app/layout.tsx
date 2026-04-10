@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "EnorAI Middleware",
-  description: "Privacy-first healthcare AI middleware",
+  title: "EnorAI Safety Gateway",
+  description: "Healthcare AI safety and interoperability gateway",
 };
 
 export default function RootLayout({

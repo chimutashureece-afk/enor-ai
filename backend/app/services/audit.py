@@ -1,30 +1,30 @@
 from uuid import uuid4
 
-from app.models.requests import MiddlewareRunRequest
+from app.models.requests import SafetyGatewayRunRequest
 from app.models.stage_results import (
+    AIOrchestrationResult,
     AuditEvent,
-    GuardrailResult,
-    PolicyDecision,
-    RoutingDecision,
-    TrustScoreResult,
+    SourceAdapterResult,
+    VerificationResult,
 )
 
 
 def create_audit_event(
-    request: MiddlewareRunRequest,
-    policy: PolicyDecision,
-    routing: RoutingDecision,
-    guardrails: GuardrailResult,
-    trust_score: TrustScoreResult,
+    request: SafetyGatewayRunRequest,
+    source_adapter: SourceAdapterResult,
+    orchestration: AIOrchestrationResult,
+    verification: VerificationResult,
 ) -> AuditEvent:
-    status = "blocked" if policy.status == "deny" or not guardrails.passed else "recorded"
-
     return AuditEvent(
         event_id=f"audit_{uuid4().hex}",
-        action="middleware.run",
-        status=status,
-        input_channel=request.input_channel,
+        final_status=verification.final_status,
+        source_type=request.source_type,
         destination_intent=request.destination_intent,
-        provider=routing.provider,
-        trust_score=trust_score.score,
+        ai_api=orchestration.ai_api,
+        hallucination_risk=verification.hallucination_risk,
+        trace=[
+            f"adapter:{source_adapter.adapter}",
+            f"case:{source_adapter.normalized_case.case_id}",
+            f"status:{verification.final_status}",
+        ],
     )

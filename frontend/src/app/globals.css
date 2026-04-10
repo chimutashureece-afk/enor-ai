@@ -19,7 +19,8 @@ textarea {
 }
 
 textarea,
-input {
+input,
+select {
   width: 100%;
   border-radius: 6px;
   border: 1px solid #d7ddd9;
@@ -30,7 +31,8 @@ input {
 }
 
 textarea:focus,
-input:focus {
+input:focus,
+select:focus {
   border-color: #0f766e;
   box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.12);
 }

@@ -1,2 +1,2 @@
-"""Pydantic models for the EnorAI middleware API."""
+"""Pydantic models for the EnorAI safety gateway API."""
 

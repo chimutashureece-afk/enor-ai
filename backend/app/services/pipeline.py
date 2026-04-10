@@ -4,15 +4,14 @@ from typing import TypeVar
 from uuid import uuid4
 
 from app.core.config import PRODUCT_NAME, PRODUCT_TAGLINE
-from app.models.requests import MiddlewareRunRequest
-from app.models.responses import MiddlewareRunResponse, StageLatency
+from app.models.requests import SafetyGatewayRunRequest
+from app.models.responses import SafetyGatewayRunResponse, StageLatency
 from app.services.audit import create_audit_event
-from app.services.auth import auth_check
-from app.services.guardrails import apply_guardrails
-from app.services.policy import evaluate_policy
+from app.services.grounding import retrieve_clinical_grounding
+from app.services.orchestration import orchestrate_ai_response
 from app.services.privacy import detect_and_tokenize_pii
-from app.services.routing import select_provider
-from app.services.trust import compute_trust_score
+from app.services.source_adapters import normalize_source_input
+from app.services.verification import verify_output
 
 T = TypeVar("T")
 
@@ -25,55 +24,55 @@ def _measure(stage: str, latencies: list[StageLatency], callback: Callable[[], T
     return result
 
 
-def run_middleware_pipeline(request: MiddlewareRunRequest) -> MiddlewareRunResponse:
+def run_safety_gateway_pipeline(request: SafetyGatewayRunRequest) -> SafetyGatewayRunResponse:
     request_id = f"req_{uuid4().hex}"
     latencies: list[StageLatency] = []
     started_at = perf_counter()
 
-    auth = _measure("auth_check", latencies, lambda: auth_check(request))
+    source_adapter = _measure(
+        "normalize_source_input",
+        latencies,
+        lambda: normalize_source_input(request),
+    )
     privacy = _measure(
         "detect_and_tokenize_pii",
         latencies,
-        lambda: detect_and_tokenize_pii(request),
+        lambda: detect_and_tokenize_pii(source_adapter.normalized_case),
     )
-    policy = _measure(
-        "evaluate_policy",
+    grounding = _measure(
+        "retrieve_clinical_grounding",
         latencies,
-        lambda: evaluate_policy(request, privacy),
+        lambda: retrieve_clinical_grounding(privacy),
     )
-    routing = _measure(
-        "select_provider",
+    orchestration = _measure(
+        "orchestrate_ai_response",
         latencies,
-        lambda: select_provider(request, policy),
+        lambda: orchestrate_ai_response(privacy, grounding),
     )
-    guardrails = _measure(
-        "apply_guardrails",
+    verification = _measure(
+        "verify_output",
         latencies,
-        lambda: apply_guardrails(privacy, policy, routing),
-    )
-    trust_score = _measure(
-        "compute_trust_score",
-        latencies,
-        lambda: compute_trust_score(privacy, policy, routing, guardrails),
+        lambda: verify_output(privacy, grounding, orchestration),
     )
     audit_event = _measure(
         "create_audit_event",
         latencies,
-        lambda: create_audit_event(request, policy, routing, guardrails, trust_score),
+        lambda: create_audit_event(request, source_adapter, orchestration, verification),
     )
 
     total_latency_ms = round((perf_counter() - started_at) * 1000, 3)
 
-    return MiddlewareRunResponse(
+    return SafetyGatewayRunResponse(
         request_id=request_id,
         product=PRODUCT_NAME,
         tagline=PRODUCT_TAGLINE,
-        auth=auth,
+        raw_input=request.raw_payload,
+        normalized_input=source_adapter.normalized_case,
+        source_adapter=source_adapter,
         privacy=privacy,
-        policy=policy,
-        routing=routing,
-        guardrails=guardrails,
-        trust_score=trust_score,
+        grounding=grounding,
+        orchestration=orchestration,
+        verification=verification,
         audit_event=audit_event,
         stage_latencies=latencies,
         total_latency_ms=total_latency_ms,

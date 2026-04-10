@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.middleware import router as middleware_router
+from app.api.safety import router as safety_gateway_router
 from app.core.config import (
     API_TITLE,
     API_VERSION,
@@ -25,7 +25,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(middleware_router)
+app.include_router(safety_gateway_router)
 
 
 @app.get("/health")

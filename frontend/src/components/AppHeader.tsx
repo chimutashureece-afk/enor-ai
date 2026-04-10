@@ -5,7 +5,7 @@ export function AppHeader() {
         <div>
           <p className="text-xl font-semibold text-ink">EnorAI</p>
           <p className="mt-1 text-sm text-muted">
-            Privacy-first healthcare AI middleware
+            Healthcare AI safety and interoperability gateway
           </p>
         </div>
         <img

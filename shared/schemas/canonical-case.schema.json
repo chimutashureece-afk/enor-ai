@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enorai.local/schemas/canonical-case.schema.json",
+  "title": "EnorAI Canonical Case",
+  "type": "object",
+  "required": [
+    "case_id",
+    "source_system",
+    "input_channel",
+    "encounter_type",
+    "patient_context",
+    "symptoms",
+    "history",
+    "vitals",
+    "observations",
+    "medications",
+    "allergies",
+    "lab_results",
+    "free_text_notes",
+    "structured_metadata",
+    "missing_critical_fields",
+    "pii_flags",
+    "source_trace"
+  ],
+  "properties": {
+    "case_id": { "type": "string" },
+    "source_system": {
+      "type": "string",
+      "enum": ["openmrs", "dhis2", "whatsapp", "csv", "excel", "rest_fhir"]
+    },
+    "input_channel": {
+      "type": "string",
+      "enum": ["api", "message", "file_upload", "rest_fhir"]
+    },
+    "encounter_type": { "type": "string" },
+    "patient_context": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+    },
+    "symptoms": { "type": "array", "items": { "type": "string" } },
+    "history": { "type": "array", "items": { "type": "string" } },
+    "vitals": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "null"] }
+    },
+    "observations": { "type": "array", "items": { "type": "string" } },
+    "medications": { "type": "array", "items": { "type": "string" } },
+    "allergies": { "type": "array", "items": { "type": "string" } },
+    "lab_results": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "null"] }
+    },
+    "free_text_notes": { "type": "string" },
+    "structured_metadata": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+    },
+    "missing_critical_fields": { "type": "array", "items": { "type": "string" } },
+    "pii_flags": { "type": "array", "items": { "type": "string" } },
+    "source_trace": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}

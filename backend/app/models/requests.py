@@ -2,17 +2,19 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from app.models.common import SourceType
 
-class MiddlewareRunRequest(BaseModel):
-    input_channel: str = Field(
+
+class SafetyGatewayRunRequest(BaseModel):
+    source_type: SourceType = Field(
         ...,
-        examples=["ehr_summary"],
-        description="Source channel or integration sending the request.",
+        examples=["openmrs"],
+        description="Source adapter used to normalize the incoming payload.",
     )
     raw_payload: str = Field(
         ...,
         min_length=1,
-        description="Healthcare-related payload before middleware processing.",
+        description="Healthcare-related payload before normalization and safety checks.",
     )
     patient_context: dict[str, Any] = Field(
         default_factory=dict,
@@ -20,7 +22,7 @@ class MiddlewareRunRequest(BaseModel):
     )
     destination_intent: str = Field(
         ...,
-        examples=["external_ai_summarization"],
-        description="Intended external AI use case or destination purpose.",
+        examples=["clinical_summary"],
+        description="Intended AI use case or downstream consumer purpose.",
     )
 

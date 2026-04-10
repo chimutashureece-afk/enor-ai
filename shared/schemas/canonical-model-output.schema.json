@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enorai.local/schemas/canonical-model-output.schema.json",
+  "title": "EnorAI Canonical Model Output",
+  "type": "object",
+  "required": [
+    "case_summary",
+    "findings_used",
+    "missing_information",
+    "evidence_used",
+    "recommendation",
+    "confidence",
+    "uncertainty_flags",
+    "hallucination_risk",
+    "safety_status",
+    "final_decision",
+    "audit_explanation"
+  ],
+  "properties": {
+    "case_summary": { "type": "string" },
+    "findings_used": { "type": "array", "items": { "type": "string" } },
+    "missing_information": { "type": "array", "items": { "type": "string" } },
+    "evidence_used": { "type": "array", "items": { "type": "string" } },
+    "recommendation": { "type": "string" },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "uncertainty_flags": { "type": "array", "items": { "type": "string" } },
+    "hallucination_risk": { "type": "string", "enum": ["low", "medium", "high"] },
+    "safety_status": { "type": "string", "enum": ["passed", "flagged", "escalated", "blocked"] },
+    "final_decision": { "type": "string", "enum": ["accept", "flag", "escalate", "block"] },
+    "audit_explanation": { "type": "string" }
+  },
+  "additionalProperties": false
+}

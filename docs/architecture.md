@@ -1,40 +1,40 @@
 # EnorAI Architecture
 
-EnorAI is a privacy-first healthcare AI middleware demo. It models a control layer between healthcare data sources and external AI systems, with a focus on the decisions that should happen before a request is routed to an AI API.
+EnorAI is a healthcare AI safety and interoperability gateway demo. It models a control layer between diverse health-system inputs and AI systems, with a focus on normalization, data protection, grounding, verification, and traceability.
 
-The current implementation is intentionally narrow: a Next.js console sends a demo payload to a FastAPI backend, and the backend returns a structured stage-by-stage middleware result. The processing stages are modular and mocked so the architecture can be reviewed without implying production readiness.
+The current implementation is intentionally narrow: a Next.js console sends a demo payload to a FastAPI backend, and the backend returns a structured stage-by-stage safety response. The services are modular and mocked so the architecture can be reviewed without implying production readiness.
 
 ## System Context
 
 ```text
-Healthcare source or operator
+OpenMRS / DHIS2 / WhatsApp / CSV / Excel / REST-FHIR input
   -> EnorAI dashboard
-  -> FastAPI middleware endpoint
-  -> Mocked middleware stage services
-  -> Structured middleware response
+  -> FastAPI safety gateway endpoint
+  -> Mocked safety gateway stage services
+  -> Canonical safety response
 ```
 
-The demo does not call an external AI provider. The "AI API" shown in the frontend is a provider label selected by the routing stage.
+The demo does not call an external AI provider. The `ai_api` field is a mocked provider label selected by the orchestration stage. The evaluation harness compares the full safety gateway against simpler control arms, but does not make regulatory or production-readiness claims.
 
 ## Problem Space
 
-Healthcare AI integration requires more than sending clinical text to a model endpoint. A middleware layer should help answer operational questions before provider access:
+Healthcare AI integration requires more than sending clinical text to a model endpoint. A safety and interoperability gateway should help answer operational questions before output reaches clinicians or patients:
 
-- Is the caller allowed to submit this type of request?
-- Does the payload contain patient identifiers that should be removed or tokenized?
-- Is the destination intent allowed under the current policy?
-- Which AI provider or route should handle the request?
-- Did the request pass guardrail checks?
+- Which source system or intake channel supplied the request?
+- Can the input be mapped into a consistent internal case schema?
+- Does the payload contain identifiers that should be tokenized?
+- What evidence or case facts may ground the output?
+- Is the draft AI output sufficiently grounded?
+- Should the output be accepted, flagged, escalated for human review, or blocked?
 - Can the decision path be audited later?
-- What risk or trust signal should downstream systems receive?
 
-EnorAI demonstrates that control path. It does not implement a complete security, compliance, or clinical safety system.
+EnorAI demonstrates that workflow. It does not implement a complete security, compliance, or clinical safety system.
 
 ## Runtime Flow
 
 ```text
-POST /middleware/run
-  input_channel
+POST /safety/run
+  source_type
   raw_payload
   patient_context
   destination_intent
@@ -42,24 +42,25 @@ POST /middleware/run
     |
     v
 
-auth_check
+normalize_source_input
   -> detect_and_tokenize_pii
-  -> evaluate_policy
-  -> select_provider
-  -> apply_guardrails
-  -> compute_trust_score
+  -> retrieve_clinical_grounding
+  -> orchestrate_ai_response
+  -> verify_output
   -> create_audit_event
 
     |
     v
 
-MiddlewareRunResponse
-  request_id
-  privacy result
-  policy decision
-  routing decision
-  guardrail result
-  trust score result
+SafetyGatewayRunResponse
+  raw input
+  normalized canonical case
+  de-identified case
+  grounding basis
+  AI output
+  verification result
+  hallucination risk
+  final status
   audit event
   stage latencies
 ```
@@ -67,86 +68,103 @@ MiddlewareRunResponse
 The frontend presents the flow in this conceptual order:
 
 ```text
-Auth / API Gateway
+Source Adapters
+  -> Canonical Data Model
   -> Privacy Engine
-  -> Policy Engine
-  -> AI Router
-  -> Guardrails
-  -> Trust Score
-  -> Audit Log
+  -> Clinical Grounding
+  -> AI Orchestration
+  -> Verification and Guardrails
+  -> Audit and Traceability
 ```
 
-## Stage Roles
+## Core Layers
 
-### Auth / API Gateway
+### Source Adapters
 
-The auth stage represents the first middleware boundary. In a production design, this is where API keys, identity, tenant context, authorization, rate limits, and request provenance would be enforced.
+Source adapters normalize incoming data from different health-system patterns into one canonical case structure.
 
 Current demo behavior:
 
-- Returns a mocked pass result.
-- Does not validate credentials.
-- Does not enforce tenant or user authorization.
+- Supports source labels for `openmrs`, `dhis2`, `whatsapp`, `csv`, `excel`, and `rest_fhir`.
+- Uses one mocked adapter function rather than full source-specific parsers.
+- Extracts simple observations from text fragments.
+
+### Canonical Data Model
+
+The canonical case schema provides a consistent internal representation for downstream safety checks.
+
+Current schema fields:
+
+- `case_id`
+- `source_system`
+- `input_channel`
+- `encounter_type`
+- `patient_context`
+- `symptoms`
+- `history`
+- `vitals`
+- `observations`
+- `medications`
+- `allergies`
+- `lab_results`
+- `free_text_notes`
+- `structured_metadata`
+- `missing_critical_fields`
+- `pii_flags`
+- `source_trace`
+
+The shared schema contract is maintained in `shared/schemas/canonical-case.schema.json` so the backend and frontend can align around the same canonical case shape.
 
 ### Privacy Engine
 
-The privacy engine reduces exposure before provider routing. It scans the raw payload for common PII patterns and returns a de-identified payload plus token metadata.
+The privacy engine reduces exposure before AI orchestration.
 
 Current demo behavior:
 
 - Detects simple examples of names, phone numbers, IDs, and date of birth.
 - Replaces detected values with tokens such as `[NAME_1]` and `[DOB_1]`.
-- Produces a privacy risk level from the number of detected PII categories.
+- Returns a de-identified canonical case.
 
-### Policy Engine
+### Clinical Grounding Engine
 
-The policy engine decides whether the request should be allowed, reviewed, or denied before provider access.
-
-Current demo behavior:
-
-- Uses hard-coded destination intent and privacy risk logic.
-- Returns `allow`, `review`, or `deny`.
-- Includes a policy ID, reason, and required controls.
-
-### AI Router
-
-The router chooses the downstream AI API label after policy evaluation.
+The grounding engine establishes what the AI output may rely on.
 
 Current demo behavior:
 
-- Selects a mocked provider label based on destination intent.
-- Returns a blocked route if policy denies the request.
-- Does not call external AI systems.
+- Uses the normalized, de-identified case as the primary grounding basis.
+- Adds a mocked summarization policy basis when the task looks like a summary or discharge workflow.
+- Returns grounding coverage and warnings.
 
-### Guardrails
+### AI Orchestration Layer
 
-Guardrails check the request state after policy and routing decisions.
-
-Current demo behavior:
-
-- Checks for a small set of blocked terms.
-- Adds warnings when policy review is required or routing is blocked.
-- Returns a pass or block result.
-
-### Audit Logging
-
-Audit logging records the middleware decision path for traceability.
+The orchestration layer represents model routing and draft output generation.
 
 Current demo behavior:
 
-- Creates an audit event object with event ID, action, status, input channel, destination intent, provider, and trust score.
+- Selects a mocked grounded clinical summary API label.
+- Produces a draft output from de-identified case observations.
+- Blocks model selection when grounding coverage is insufficient.
+
+### Verification and Guardrails
+
+Verification checks whether the draft output should be allowed downstream.
+
+Current demo behavior:
+
+- Assigns hallucination risk as `low`, `medium`, or `high`.
+- Returns final status as `accepted`, `flagged`, `escalated_for_human_review`, or `blocked`.
+- Blocks output when grounding is insufficient.
+- Escalates output when grounding is limited or privacy risk is elevated.
+
+### Audit and Traceability
+
+Audit records summarize the safety decision path.
+
+Current demo behavior:
+
+- Creates an audit event object with source type, destination intent, AI API label, hallucination risk, final status, and trace markers.
 - Returns the audit event in the API response.
 - Does not persist audit records to a database or external logging system.
-
-### Trust Scoring
-
-Trust scoring provides a compact signal based on privacy, policy, routing, and guardrail outcomes.
-
-Current demo behavior:
-
-- Starts from a baseline score and subtracts for risk signals.
-- Returns a score between 0 and 1, a risk rating, and contributing signals.
-- Is not a validated statistical, clinical, or compliance model.
 
 ## Backend Organization
 
@@ -154,17 +172,16 @@ Current demo behavior:
 backend/app/
   main.py                  FastAPI application and route registration
   core/config.py           Product metadata and demo API settings
-  api/middleware.py        POST /middleware/run route
+  api/safety.py            POST /safety/run route
   models/common.py         Shared model type aliases
   models/requests.py       Pydantic request model
   models/stage_results.py  Pydantic stage-result models
   models/responses.py      Pydantic response and latency models
-  services/auth.py         Mock auth boundary
+  services/source_adapters.py  Source normalization
   services/privacy.py      PII detection and tokenization
-  services/policy.py       Policy decision logic
-  services/routing.py      Mock AI API routing
-  services/guardrails.py   Guardrail checks
-  services/trust.py        Trust score logic
+  services/grounding.py    Mock clinical grounding
+  services/orchestration.py Mock AI orchestration
+  services/verification.py Verification and hallucination-risk status
   services/audit.py        Audit event creation
   services/pipeline.py     Stage orchestration and latency timing
 ```
@@ -173,29 +190,28 @@ backend/app/
 
 ```text
 frontend/src/
-  app/page.tsx                          Dashboard layout composition
-  hooks/useMiddlewareDemo.ts            Demo state and run orchestration
-  components/AppHeader.tsx              Product header
-  components/InputMethodsPanel.tsx      Input controls
-  components/PipelineVisualization.tsx  Stage display
-  components/ResultsPanel.tsx           Structured response rendering
-  lib/middleware/client.ts              Backend API client
-  lib/middleware/types.ts               Frontend middleware contract types
-  lib/middleware/pipeline.ts            Pipeline stage definitions and status logic
-  lib/middleware/demo-inputs.ts         Demo seed inputs
-  lib/middleware/patient-context.ts     JSON patient-context parsing
+  app/page.tsx                       Dashboard layout composition
+  hooks/useSafetyGatewayDemo.ts      Demo state and run orchestration
+  components/AppHeader.tsx           Product header
+  components/InputMethodsPanel.tsx   Source input controls
+  components/PipelineVisualization.tsx Stage display
+  components/ResultsPanel.tsx        Structured safety response rendering
+  lib/safety/client.ts               Backend API client
+  lib/safety/types.ts                Frontend safety contract types
+  lib/safety/pipeline.ts             Pipeline stage definitions and status logic
+  lib/safety/demo-inputs.ts          Demo seed inputs
+  lib/safety/patient-context.ts      JSON patient-context parsing
 ```
 
 ## Current Demo Limitations
 
 - The system is a demo and should not be treated as production-ready.
-- Authentication and authorization are not implemented.
+- Source adapters are source labels with simple normalization logic, not full production adapters.
 - De-identification is regex-based and incomplete.
-- Policy evaluation is hard-coded.
-- AI routing is simulated.
-- Guardrails are simplified and request-only.
+- Grounding evidence is mocked.
+- AI orchestration does not call external model providers.
+- Verification and hallucination-risk scoring are deterministic demo heuristics.
 - Audit events are not persisted.
-- Trust scoring is a deterministic demo heuristic.
 - No database, message queue, secrets manager, clinical terminology service, monitoring stack, or deployment hardening is included.
 - No healthcare compliance claims are made by this implementation.
 
@@ -203,13 +219,14 @@ frontend/src/
 
 Recommended next steps:
 
-- Add unit tests for each service and integration tests for `POST /middleware/run`.
-- Define a versioned middleware schema for stable frontend/backend contracts.
+- Add unit tests for each service and integration tests for `POST /safety/run`.
+- Expand the evaluation dataset and strengthen claim-support scoring.
+- Define versioned canonical case and canonical response schemas.
+- Add real parser boundaries for OpenMRS, DHIS2, FHIR, CSV, Excel, and messaging input.
 - Replace regex-only PII handling with a structured de-identification service.
-- Move policy logic into configurable rules with clear review states.
-- Add provider adapter interfaces and explicit provider capability metadata.
-- Add response-side guardrails before returning AI output to healthcare applications.
+- Add evidence retrieval interfaces with explicit citation metadata.
+- Add verification checks for unsupported claims, conflicting evidence, and missing citations.
 - Persist audit events with retention, access controls, and review workflows.
 - Add authentication, authorization, tenant isolation, and secrets management.
-- Add telemetry for latency, policy outcomes, guardrail outcomes, and provider routing.
+- Add telemetry for source normalization, privacy risk, grounding coverage, hallucination risk, and final status.
 - Define deployment, compliance, and security requirements before any production use.

@@ -1,4 +1,4 @@
-import type { MiddlewareRunResponse, StageLatency } from "./types";
+import type { SafetyGatewayRunResponse, StageLatency } from "./types";
 
 export type PipelineStageStatus = "idle" | "loading" | "complete" | "blocked";
 
@@ -13,13 +13,12 @@ export type PipelineStage = PipelineStageDefinition & {
 };
 
 export const PIPELINE_STAGES: PipelineStageDefinition[] = [
-  { key: "auth_check", label: "Auth / API Gateway" },
+  { key: "normalize_source_input", label: "Source Adapters" },
   { key: "detect_and_tokenize_pii", label: "Privacy Engine" },
-  { key: "evaluate_policy", label: "Policy Engine" },
-  { key: "select_provider", label: "AI Router" },
-  { key: "apply_guardrails", label: "Guardrails" },
-  { key: "compute_trust_score", label: "Trust Score" },
-  { key: "create_audit_event", label: "Audit Log" },
+  { key: "retrieve_clinical_grounding", label: "Clinical Grounding" },
+  { key: "orchestrate_ai_response", label: "AI Orchestration" },
+  { key: "verify_output", label: "Verification and Guardrails" },
+  { key: "create_audit_event", label: "Audit and Traceability" },
 ];
 
 export function buildPipelineStages({
@@ -29,11 +28,11 @@ export function buildPipelineStages({
 }: {
   activeStageIndex: number | null;
   isRunning: boolean;
-  result: MiddlewareRunResponse | null;
+  result: SafetyGatewayRunResponse | null;
 }): PipelineStage[] {
   return PIPELINE_STAGES.map((stage, index) => ({
     ...stage,
-    status: getStageStatus(index, activeStageIndex, isRunning, result),
+    status: getStageStatus(stage.key, index, activeStageIndex, isRunning, result),
     latencyMs: findLatency(result?.stage_latencies, stage.key),
   }));
 }
@@ -43,14 +42,14 @@ function findLatency(latencies: StageLatency[] | undefined, stage: string) {
 }
 
 function getStageStatus(
+  key: string,
   index: number,
   activeStageIndex: number | null,
   isRunning: boolean,
-  result: MiddlewareRunResponse | null,
+  result: SafetyGatewayRunResponse | null,
 ): PipelineStageStatus {
   if (result) {
-    const policyBlocked = result.policy.status === "deny";
-    if (policyBlocked && index > 2) {
+    if (key === "verify_output" && result.verification.final_status === "blocked") {
       return "blocked";
     }
 

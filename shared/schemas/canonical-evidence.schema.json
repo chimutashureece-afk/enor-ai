@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://enorai.local/schemas/canonical-evidence.schema.json",
+  "title": "EnorAI Canonical Evidence",
+  "type": "object",
+  "required": [
+    "evidence_id",
+    "source_type",
+    "title",
+    "snippet",
+    "guideline_category",
+    "trust_level",
+    "applicable_conditions",
+    "citation_metadata"
+  ],
+  "properties": {
+    "evidence_id": { "type": "string" },
+    "source_type": { "type": "string", "enum": ["case_fact", "local_protocol", "clinical_guideline", "program_rule"] },
+    "title": { "type": "string" },
+    "snippet": { "type": "string" },
+    "guideline_category": { "type": "string" },
+    "trust_level": { "type": "string", "enum": ["case_fact", "local", "external_reviewed", "demo"] },
+    "applicable_conditions": { "type": "array", "items": { "type": "string" } },
+    "citation_metadata": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+    }
+  },
+  "additionalProperties": false
+}
